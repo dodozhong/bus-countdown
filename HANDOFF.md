@@ -25,8 +25,14 @@ SU 校车倒计时 PWA（343 / 443 / Warehouse Loop），纯静态网页，已�
 - GoCentroBus（bundle `com.alesig.centro`）无公开 URL scheme、无 universal link；用户实测 5 个候选 scheme 全部无效。
 - **已定方案**：按钮固定为 `shortcuts://run-shortcut?name=GoCentro`（用户 iPhone 上已建好该快捷指令）。设置页已删除，不要再加回来。
 
+## 寒假时刻表（第五轮，已完成）
+- `app/schedule.json` 有 `periods`（日期段内完全替换 routes）和 `closures`（全部停运）。寒假：2026-12-16 ~ 2027-01-08 只有寒假版 warehouse_loop；停运 2026-12-24 ~ 2027-01-03。
+- 343/443 寒假是否停运**用户尚未确认**（页面没列出，按停运处理）。若确认在跑，需要拿到 Centro 寒假时刻表加进 period。
+- 原始寒假 PDF 与总结在 `data/winter_2026/`（PDF 被 .gitignore 排除，只在本地）。
+- 测试 34/34。调试参数 `?demo=YYYY-MM-DD,HH:MM`。
+
 ## 下一步计划（用户提过的后续优化）
-1. **假期 / 停运日期**：在 `schedule.json` 加字段（例如 `"service_exceptions": [{"date": "2026-12-25", "routes": ["343"], "type": "no_service"}]` 或指定改用某种时刻表），`logic.js` 的 `tripsForDay` 按纽约日期查询；需要把 `nyParts().ymd` 传入逻辑函数，并补测试。
+1. ~~假期 / 停运日期~~ 已用 periods / closures 实现。以后的假期（春假等）照寒假的格式加日期段。
 2. 图标可按用户反馈再调整（更醒目的配色 / 加文字）。
 3. 用户在 iPhone 实测后的 UI 反馈（进度条站名拥挤、字体大小等）。
 4. 时刻表更新流程：用户给新 PDF → 更新 `data/schedule.json` 与 `app/schedule.json` → 跑测试 → push。

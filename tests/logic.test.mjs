@@ -1,6 +1,7 @@
 // logic.test.mjs — 可在 Node（node tests/logic.test.mjs）或浏览器（tests/test.html）中运行。
 import {
   nextDepartures, activeTrips, parseTime, formatClock, nyParts, modeForPosition, countdownText,
+  nextDeparturesOn, activeTripsOn, routesForModeOn, nextServiceDay, serviceForDate, addDays, weekdayOf,
 } from '../app/logic.js';
 
 const isNode = typeof process !== 'undefined' && !!process.versions?.node;
@@ -134,6 +135,42 @@ export async function runTests(log = console.log) {
     check('17 倒计时：0.5 分钟 → 即将发车；75 分钟 → 1小时15分',
       countdownText(0.5).big === '即将发车' && countdownText(75).big === '1小时15' && countdownText(5.9).big === '5');
     check('18 formatClock：00:10 → 12:10 上午', formatClock(1450).text === '12:10' && formatClock(1450).ampm === '上午');
+  }
+
+  // —— 按日期切换（寒假 2026-12-16 ~ 2027-01-08，停运 12-24 ~ 01-03） ——
+  const keysOn = (mode, ymd) => routesForModeOn(S, mode, ymd).map((x) => x.key).sort().join(',');
+  const nextOn = (key, mode, ymd, hhmm) => {
+    const r = nextDeparturesOn(S, key, mode, ymd, t(hhmm), 3);
+    return r.upcoming.length ? clk(r.upcoming[0].depart) : r.nextFirst ? `${r.nextFirst.date} ${clk(r.nextFirst.depart)}` : null;
+  };
+  {
+    check('19 日期工具：2026-12-31 + 1 天 = 2027-01-01；2027-01-04 是周一',
+      addDays('2026-12-31', 1) === '2027-01-01' && weekdayOf('2027-01-04') === 1 && addDays('2026-12-16', -1) === '2026-12-15');
+    check('20 寒假 12/18（五）学校模式只显示 Warehouse Loop', keysOn('school', '2026-12-18') === 'warehouse_loop', keysOn('school', '2026-12-18'));
+    check('21 寒假 12/18 07:40 学校：Loop 下一班 07:50', nextOn('warehouse_loop', 'school', '2026-12-18', '07:40') === '07:50', nextOn('warehouse_loop', 'school', '2026-12-18', '07:40'));
+    check('22 寒假 12/18 08:00 家：Depart Warehouse 下一班 08:10', nextOn('warehouse_loop', 'home', '2026-12-18', '08:00') === '08:10', nextOn('warehouse_loop', 'home', '2026-12-18', '08:00'));
+    const act = activeTripsOn(S, 'warehouse_loop', '2026-12-18', t('08:03'));
+    const a = act[0];
+    check('23 寒假 12/18 08:03：Loop 在 Peck Hall(8:00) 与 Arrive Warehouse(8:05) 之间',
+      a && a.stops[a.prevIdx].startsWith('Peck Hall') && a.stops[a.nextIdx] === 'Arrive Warehouse' && a.stops[1] === 'Forestry / Irving Ave', a ? a.text : '无');
+    check('24 寒假 12/19（六）12:00 学校：今天无车，下一班 12/21（一）07:50',
+      nextOn('warehouse_loop', 'school', '2026-12-19', '12:00') === '2026-12-21 07:50', nextOn('warehouse_loop', 'school', '2026-12-19', '12:00'));
+    check('25 寒假 12/23 21:00 家：跳过停运期，下一班 2027-01-04 08:10',
+      nextOn('warehouse_loop', 'home', '2026-12-23', '21:00') === '2027-01-04 08:10', nextOn('warehouse_loop', 'home', '2026-12-23', '21:00'));
+    const svc = serviceForDate(S, '2026-12-26');
+    const ns = nextServiceDay(S, 'school', '2026-12-26');
+    check('26 停运 12/26：没有线路，恢复日 2027-01-04 07:50',
+      !!svc.closure && keysOn('school', '2026-12-26') === '' && ns && ns.date === '2027-01-04' && clk(ns.depart) === '07:50', ns && `${ns.date} ${clk(ns.depart)}`);
+    check('27 恢复正常 2027-01-09（六）12:00 学校：443 12:05、343 17:30',
+      nextOn('443_to_warehouse', 'school', '2027-01-09', '12:00') === '12:05' && nextOn('343', 'school', '2027-01-09', '12:00') === '17:30',
+      `${nextOn('443_to_warehouse', 'school', '2027-01-09', '12:00')} / ${nextOn('343', 'school', '2027-01-09', '12:00')}`);
+    check('28 寒假第一天 12/16 01:00 学校：前一晚（学期）Loop 01:10 仍显示',
+      nextOn('warehouse_loop', 'school', '2026-12-16', '01:00') === '01:10', nextOn('warehouse_loop', 'school', '2026-12-16', '01:00'));
+    check('29 学期中 2027-01-13（三）07:20 学校：443 07:25、343 07:45',
+      nextOn('443_to_warehouse', 'school', '2027-01-13', '07:20') === '07:25' && nextOn('343', 'school', '2027-01-13', '07:20') === '07:45');
+    check('30 寒假 1/8（五）20:00 家：最后一班 20:10；1/8 21:00 下一班是 1/9 学期 Loop 20:10',
+      nextOn('warehouse_loop', 'home', '2027-01-08', '20:00') === '20:10' && nextOn('warehouse_loop', 'home', '2027-01-08', '21:00') === '2027-01-09 20:10',
+      `${nextOn('warehouse_loop', 'home', '2027-01-08', '20:00')} / ${nextOn('warehouse_loop', 'home', '2027-01-08', '21:00')}`);
   }
 
   const pass = results.filter((r) => r.ok).length;

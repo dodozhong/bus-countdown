@@ -1,7 +1,8 @@
 // app.js — 页面逻辑：定位、模式切换、渲染。计算全部交给 logic.js。
 import {
-  nyParts, nextDepartures, activeTrips, nextTripStart, modeForPosition,
-  countdownText, formatClock, WEEKDAY_ZH,
+  nyParts, nextDeparturesOn, activeTripsOn, nextTripStartOn, modeForPosition,
+  countdownText, formatClock, WEEKDAY_ZH, serviceForDate, routesForModeOn,
+  nextServiceDay, weekdayOf,
 } from './logic.js';
 
 // ===== 配置（以后改这里即可） =====
@@ -85,12 +86,19 @@ function clearManual() {
 }
 
 // ===== 渲染 =====
-function routesForMode(mode) {
-  const routes = state.schedule?.routes || {};
-  return Object.entries(routes)
-    .filter(([, r]) => r.board_at && r.board_at[mode] != null)
-    .map(([key, r]) => ({ key, route: r, boardIdx: r.board_at[mode] }));
+function routesForMode(mode, ymd) {
+  return routesForModeOn(state.schedule, mode, ymd);
 }
+
+/** 日期显示：明天 / 周X / 1/4（周一） */
+function dayWord(f) {
+  if (f.dayOffset === 1) return '明天';
+  if (f.dayOffset < 7) return WEEKDAY_ZH[f.weekday];
+  const [, m, d] = f.date.split('-').map(Number);
+  return `${m}/${d}（${WEEKDAY_ZH[f.weekday]}）`;
+}
+
+const fmtDate = (ymd) => { const [, m, d] = ymd.split('-').map(Number); return `${m}/${d}`; };
 
 function isCentro(route) {
   for (const list of Object.values(route.trips || {})) {
@@ -144,30 +152,30 @@ function progressHtml(route, a) {
     </div>`;
 }
 
-function renderWhere(day, now) {
-  const items = routesForMode(state.mode);
+function renderWhere(ymd, now) {
+  const items = routesForMode(state.mode, ymd);
   const html = items.map(({ key, route }) => {
-    const act = activeTrips(route, day, now);
+    const act = activeTripsOn(state.schedule, key, ymd, now);
     if (!act.length) {
-      const nx = nextTripStart(route, day, now);
+      const nx = nextTripStartOn(state.schedule, key, ymd, now);
       const tail = nx
         ? `下一班 ${nx.dayOffset ? '明天 ' : ''}${formatClock(nx.depart).ampm} ${formatClock(nx.depart).text} 从 ${esc(nx.stop)} 出发`
-        : '近期没有班次';
+        : '今天之后的班次见下方';
       return `<article class="card where idle"><h3>${shortLabel(route)}</h3><p class="muted">目前没有运行中的班次 · ${tail}</p></article>`;
     }
     return act.map((a) => `<article class="card where">
         <h3>${shortLabel(route)} ${a.express ? '<span class="tag">443X 快线</span>' : ''}</h3>
         <p class="pos">${esc(a.text)}</p>
-        ${progressHtml(route, a)}
+        ${progressHtml({ stops: a.stops }, a)}
       </article>`).join('');
   }).join('');
-  $('#where').innerHTML = html || '<p class="muted">没有相关线路</p>';
+  $('#where').innerHTML = html || '<p class="muted">今天没有运行的线路</p>';
 }
 
-function renderNext(day, now) {
-  const items = routesForMode(state.mode);
+function renderNext(ymd, now) {
+  const items = routesForMode(state.mode, ymd);
   const html = items.map(({ key, route, boardIdx }) => {
-    const { upcoming, nextFirst } = nextDepartures(route, boardIdx, day, now, 3);
+    const { upcoming, nextFirst } = nextDeparturesOn(state.schedule, key, state.mode, ymd, now, 3);
     const rows = upcoming.map((d, i) => {
       const cd = countdownText(d.minutesUntil);
       return `<li class="dep ${i === 0 ? 'first' : ''} ${d.minutesUntil < 1 ? 'now' : ''}">
@@ -178,10 +186,9 @@ function renderNext(day, now) {
     let empty = '';
     if (!upcoming.length) {
       if (nextFirst) {
-        const dayWord = nextFirst.dayOffset === 1 ? '明天' : WEEKDAY_ZH[nextFirst.weekday];
-        empty = `<p class="none">今天已无车次，${dayWord}首班 <b>${formatClock(nextFirst.depart).text}</b> ${formatClock(nextFirst.depart).ampm}</p>`;
+        empty = `<p class="none">今天已无车次，${dayWord(nextFirst)}首班 <b>${formatClock(nextFirst.depart).text}</b> ${formatClock(nextFirst.depart).ampm}</p>`;
       } else {
-        empty = '<p class="none">近一周没有班次</p>';
+        empty = '<p class="none">近期没有班次</p>';
       }
     }
     const rt = isCentro(route)
@@ -195,14 +202,36 @@ function renderNext(day, now) {
         ${rt}
       </article>`;
   }).join('');
-  $('#next').innerHTML = html || '<p class="muted">没有相关线路</p>';
+  if (html) { $('#next').innerHTML = html; return; }
+  // 今天这个模式下没有任何线路（停运 / 寒假不跑）：告诉用户什么时候恢复
+  const nx = nextServiceDay(state.schedule, state.mode, ymd);
+  $('#next').innerHTML = `<article class="card next"><p class="none">今天没有车。${nx
+    ? `${dayWord(nx)}恢复，首班 <b>${formatClock(nx.depart).text}</b> ${formatClock(nx.depart).ampm}`
+    : '近期没有班次'}</p></article>`;
 }
 
-// 调试用：?demo=3,07:53 表示“周三 7:53（纽约时间）”。0=周日 … 6=周六
+/** 顶部提示：寒假时刻表 / 停运 */
+function renderBanner(ymd) {
+  const { closure, period } = serviceForDate(state.schedule, ymd);
+  const el = $('#banner');
+  if (closure) {
+    el.hidden = false;
+    el.className = 'banner closed';
+    el.innerHTML = `<b>${esc(closure.label)}</b>（${fmtDate(closure.start)}–${fmtDate(closure.end)}）${closure.note ? `<br>${esc(closure.note)}` : ''}`;
+  } else if (period) {
+    el.hidden = false;
+    el.className = 'banner';
+    el.innerHTML = `<b>${esc(period.label)}</b>（${fmtDate(period.start)}–${fmtDate(period.end)}）${period.note ? `<br>${esc(period.note)}` : ''}`;
+  } else {
+    el.hidden = true;
+  }
+}
+
+// 调试用：?demo=2026-12-18,07:53 表示“纽约时间 2026-12-18 7:53”
 function demoTime() {
-  const m = /^([0-6]),(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('demo') || '');
+  const m = /^(\d{4}-\d{2}-\d{2}),(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('demo') || '');
   if (!m) return null;
-  return { weekday: Number(m[1]), minutes: Number(m[2]) * 60 + Number(m[3]), demo: true };
+  return { ymd: m[1], weekday: weekdayOf(m[1]), minutes: Number(m[2]) * 60 + Number(m[3]), demo: true };
 }
 
 function render() {
@@ -211,10 +240,11 @@ function render() {
   const ny = demoTime() || nyParts(new Date());
   // 显示用的纽约时间
   const c = formatClock(ny.minutes);
-  $('#nowline').textContent = `${ny.demo ? '【演示】' : ''}纽约时间 ${WEEKDAY_ZH[ny.weekday]} ${c.ampm} ${c.text}`;
+  $('#nowline').textContent = `${ny.demo ? '【演示】' : ''}纽约 ${fmtDate(ny.ymd)} ${WEEKDAY_ZH[ny.weekday]} ${c.ampm} ${c.text}`;
   $('#modeTitle').textContent = state.mode === 'school' ? '在学校 · College Place 出发' : '在家 · The Warehouse 出发';
-  renderWhere(ny.weekday, ny.minutes);
-  renderNext(ny.weekday, ny.minutes);
+  renderBanner(ny.ymd);
+  renderWhere(ny.ymd, ny.minutes);
+  renderNext(ny.ymd, ny.minutes);
 }
 
 async function loadSchedule() {

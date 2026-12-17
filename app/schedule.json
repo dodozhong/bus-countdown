@@ -1,5 +1,5 @@
 {
- "version": "2026-12-17",
+ "version": "2026-12-17-winter",
  "time_format": "HH:MM 24h local (America/New_York). null = bus does not stop / not listed.",
  "day_types": {
   "weekday": "Mon–Fri",
@@ -8,6 +8,356 @@
   "sunday": "343 only",
   "everyday": "Warehouse Loop"
  },
+ "periods_format": "periods: date ranges (YYYY-MM-DD, inclusive, America/New_York) that REPLACE top-level routes; a route missing from a period does not run. closures: date ranges with no service at all. Outside any period, top-level routes apply.",
+ "closures": [
+  {
+   "start": "2026-12-24",
+   "end": "2027-01-03",
+   "label": "寒假停运",
+   "note": "期间 Safety Escort 24 小时运行（Orange Safe App 预约）。"
+  }
+ ],
+ "periods": [
+  {
+   "id": "winter_2026_27",
+   "label": "寒假时刻表",
+   "start": "2026-12-16",
+   "end": "2027-01-08",
+   "note": "343 / 443 不在寒假时刻表中（推测停运，请以 GoCentroBus 为准）。Warehouse Shuttle 只在工作日白天运行。",
+   "source": "https://parking.syr.edu/transportation/shuttle-information/campus-shuttle-schedules/",
+   "routes": {
+    "warehouse_loop": {
+     "label": "Warehouse Shuttle（寒假）",
+     "stops": [
+      "College Pl",
+      "Forestry / Irving Ave",
+      "Syracuse Stage",
+      "Peck Hall (Fayette St)",
+      "Arrive Warehouse",
+      "Depart Warehouse",
+      "Peck Hall (Fayette St)",
+      "Syracuse Stage",
+      "Schine Student Center",
+      "BBB / Campus West (by request)",
+      "College Pl (return)"
+     ],
+     "trips": {
+      "weekday": [
+       {
+        "route": "Loop",
+        "times": [
+         "07:50",
+         "07:52",
+         "07:55",
+         "08:00",
+         "08:05",
+         "08:10",
+         "08:14",
+         "08:17",
+         "08:20",
+         null,
+         "08:25"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "08:30",
+         "08:32",
+         "08:35",
+         "08:40",
+         "08:45",
+         "08:50",
+         "08:54",
+         "08:57",
+         "09:00",
+         null,
+         "09:05"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "09:10",
+         "09:12",
+         "09:15",
+         "09:20",
+         "09:25",
+         "09:30",
+         "09:34",
+         "09:37",
+         "09:40",
+         null,
+         "09:45"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "09:50",
+         "09:52",
+         "09:55",
+         "10:00",
+         "10:05",
+         "10:10",
+         "10:14",
+         "10:17",
+         "10:20",
+         null,
+         "10:25"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "10:30",
+         "10:32",
+         "10:35",
+         "10:40",
+         "10:45",
+         "10:50",
+         "10:54",
+         "10:57",
+         "11:00",
+         null,
+         "11:05"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "11:10",
+         "11:12",
+         "11:15",
+         "11:20",
+         "11:25",
+         "11:30",
+         "11:34",
+         "11:37",
+         "11:40",
+         null,
+         "11:45"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "11:50",
+         "11:52",
+         "11:55",
+         "12:00",
+         "12:05",
+         "12:10",
+         "12:14",
+         "12:17",
+         "12:20",
+         null,
+         "12:25"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "12:30",
+         "12:32",
+         "12:35",
+         "12:40",
+         "12:45",
+         "12:50",
+         "12:54",
+         "12:57",
+         "13:00",
+         null,
+         "13:05"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "13:10",
+         "13:12",
+         "13:15",
+         "13:20",
+         "13:25",
+         "13:30",
+         "13:34",
+         "13:37",
+         "13:40",
+         null,
+         "13:45"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "13:50",
+         "13:52",
+         "13:55",
+         "14:00",
+         "14:05",
+         "14:10",
+         "14:14",
+         "14:17",
+         "14:20",
+         null,
+         "14:25"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "14:30",
+         "14:32",
+         "14:35",
+         "14:40",
+         "14:45",
+         "14:50",
+         "14:54",
+         "14:57",
+         "15:00",
+         null,
+         "15:05"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "15:10",
+         "15:12",
+         "15:15",
+         "15:20",
+         "15:25",
+         "15:30",
+         "15:34",
+         "15:37",
+         "15:40",
+         null,
+         "15:45"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "15:50",
+         "15:52",
+         "15:55",
+         "16:00",
+         "16:05",
+         "16:10",
+         "16:14",
+         "16:17",
+         "16:20",
+         null,
+         "16:25"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "16:30",
+         "16:32",
+         "16:35",
+         "16:40",
+         "16:45",
+         "16:50",
+         "16:54",
+         "16:57",
+         "17:00",
+         null,
+         "17:05"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "17:10",
+         "17:12",
+         "17:15",
+         "17:20",
+         "17:25",
+         "17:30",
+         "17:34",
+         "17:37",
+         "17:40",
+         null,
+         "17:45"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "17:50",
+         "17:52",
+         "17:55",
+         "18:00",
+         "18:05",
+         "18:10",
+         "18:14",
+         "18:17",
+         "18:20",
+         null,
+         "18:25"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "18:30",
+         "18:32",
+         "18:35",
+         "18:40",
+         "18:45",
+         "18:50",
+         "18:54",
+         "18:57",
+         "19:00",
+         null,
+         "19:05"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "19:10",
+         "19:12",
+         "19:15",
+         "19:20",
+         "19:25",
+         "19:30",
+         "19:34",
+         "19:37",
+         "19:40",
+         null,
+         "19:45"
+        ]
+       },
+       {
+        "route": "Loop",
+        "times": [
+         "19:50",
+         "19:52",
+         "19:55",
+         "20:00",
+         "20:05",
+         "20:10",
+         "20:14",
+         "20:17",
+         "20:20",
+         null,
+         "20:25"
+        ]
+       }
+      ]
+     },
+     "board_at": {
+      "school": 0,
+      "home": 5
+     },
+     "notes": "Winter Break weekdays only, every 40 min, 7:50 AM–8:25 PM. BBB by request. SUID required. Source: Winter-Warehouse-Shuttle-with-NO-Extendeed.pdf (revised 12/3/26)."
+    }
+   }
+  }
+ ],
  "routes": {
   "343": {
    "label": "343 SU–Westcott",

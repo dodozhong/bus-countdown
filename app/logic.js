@@ -189,6 +189,7 @@ export function activeTrips(route, weekday, now) {
     out.push({
       route: t.route,
       express: isExpress(t),
+      dayOffset: t.dayOffset,
       start, end,
       prevIdx: prev,
       nextIdx: next,
@@ -214,6 +215,144 @@ export function nextTripStart(route, weekday, now) {
   if (!trips.length) return null;
   const { t, fi } = trips[0];
   return { route: t.route, stop: route.stops[fi], depart: t.times[fi], clock: formatClock(t.times[fi]), dayOffset: t.times[fi] >= 1440 + OVERNIGHT_CUTOFF_MIN ? 1 : 0 };
+}
+
+// ===== 按日期切换时刻表（periods / closures） =====
+// schedule.periods：日期段（含首尾）内用该段自己的 routes 完全替换顶层 routes；段里没有的线路 = 不运行。
+// schedule.closures：日期段内全部停运。
+
+/** "YYYY-MM-DD" 加 n 天 */
+export function addDays(ymd, n) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return t.toISOString().slice(0, 10);
+}
+
+/** "YYYY-MM-DD" → 0=周日 … 6=周六 */
+export function weekdayOf(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+const inRange = (ymd, r) => ymd >= r.start && ymd <= r.end;
+
+/** 某天的服务状态：{ closure, period, routes } */
+export function serviceForDate(schedule, ymd) {
+  const closure = (schedule.closures || []).find((c) => inRange(ymd, c)) || null;
+  const period = (schedule.periods || []).find((p) => inRange(ymd, p)) || null;
+  const routes = closure ? {} : (period ? period.routes || {} : schedule.routes || {});
+  return { closure, period, routes };
+}
+
+/** 某天在某模式下要显示的线路 [{key, route, boardIdx}] */
+export function routesForModeOn(schedule, mode, ymd) {
+  return Object.entries(serviceForDate(schedule, ymd).routes)
+    .filter(([, r]) => r.board_at && r.board_at[mode] != null)
+    .map(([key, route]) => ({ key, route, boardIdx: route.board_at[mode] }));
+}
+
+/** 某条线路在“今天 + dayOffset”那天的班次（时间相对今天 0 点）；那天不运行则 [] */
+function tripsOn(schedule, key, ymd, dayOffset) {
+  const route = serviceForDate(schedule, addDays(ymd, dayOffset)).routes[key];
+  if (!route) return [];
+  return tripsForDay(route, weekdayOf(ymd), dayOffset).map((t) => ({ ...t, stops: route.stops, board_at: route.board_at }));
+}
+
+const LOOKAHEAD_DAYS = 45;
+
+/** 带日期版本的“接下来几班” */
+export function nextDeparturesOn(schedule, key, mode, ymd, now, count = 3) {
+  const candidates = [...tripsOn(schedule, key, ymd, -1), ...tripsOn(schedule, key, ymd, 0)]
+    .map((t) => ({ t, b: t.board_at?.[mode] }))
+    .filter(({ t, b }) => b != null && t.times[b] != null && t.times[b] > now)
+    .sort((x, y) => x.t.times[x.b] - y.t.times[y.b]);
+
+  const upcoming = candidates.slice(0, count).map(({ t, b }) => ({
+    route: t.route,
+    express: isExpress(t),
+    note: t.note,
+    depart: t.times[b],
+    minutesUntil: t.times[b] - now,
+    clock: formatClock(t.times[b]),
+  }));
+
+  let nextFirst = null;
+  if (upcoming.length === 0) nextFirst = firstDepartureAfterToday(schedule, key, mode, ymd);
+  return { upcoming, nextFirst };
+}
+
+/** 从明天起，找某线路在某模式下的第一班 */
+export function firstDepartureAfterToday(schedule, key, mode, ymd) {
+  for (let d = 1; d <= LOOKAHEAD_DAYS; d++) {
+    const trips = tripsOn(schedule, key, ymd, d)
+      .map((t) => ({ t, b: t.board_at?.[mode] }))
+      .filter(({ t, b }) => b != null && t.times[b] != null)
+      .sort((x, y) => x.t.times[x.b] - y.t.times[y.b]);
+    if (trips.length) {
+      const { t, b } = trips[0];
+      const date = addDays(ymd, d);
+      return {
+        dayOffset: d,
+        date,
+        weekday: weekdayOf(date),
+        route: t.route,
+        depart: t.times[b],
+        clock: formatClock(t.times[b]),
+      };
+    }
+  }
+  return null;
+}
+
+/** 带日期版本的“车在哪”。每条结果带 stops（不同时期站点可能不同） */
+export function activeTripsOn(schedule, key, ymd, now) {
+  const out = [];
+  for (const dayOffset of [-1, 0]) {
+    const date = addDays(ymd, dayOffset);
+    const route = serviceForDate(schedule, date).routes[key];
+    if (!route) continue;
+    // 复用单线路版本：构造只含那一天班次的视图
+    for (const a of activeTrips(route, weekdayOf(ymd), now)) {
+      // activeTrips 同时看了 -1/0 两天，这里只保留属于 dayOffset 那天的
+      if (a.dayOffset === dayOffset) out.push({ ...a, stops: route.stops });
+    }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+/** 带日期版本：没有运行中班次时，下一班从首站出发的时间（今天或明天） */
+export function nextTripStartOn(schedule, key, ymd, now) {
+  let best = null;
+  for (const d of [-1, 0, 1]) {
+    for (const t of tripsOn(schedule, key, ymd, d)) {
+      const fi = t.times.findIndex((v) => v != null);
+      if (fi < 0 || t.times[fi] <= now) continue;
+      if (!best || t.times[fi] < best.depart) {
+        best = { route: t.route, stop: t.stops[fi], depart: t.times[fi], clock: formatClock(t.times[fi]), dayOffset: t.times[fi] >= 1440 + OVERNIGHT_CUTOFF_MIN ? 1 : 0 };
+      }
+    }
+  }
+  return best;
+}
+
+/** 某模式下从明天起最早恢复服务的日子（今天停运 / 今天没有线路时用） */
+export function nextServiceDay(schedule, mode, ymd) {
+  let best = null;
+  for (const { key } of collectKeys(schedule, mode)) {
+    const f = firstDepartureAfterToday(schedule, key, mode, ymd);
+    if (f && (!best || f.dayOffset < best.dayOffset || (f.dayOffset === best.dayOffset && f.depart < best.depart))) {
+      best = { ...f, key };
+    }
+  }
+  return best;
+}
+
+function collectKeys(schedule, mode) {
+  const keys = new Map();
+  const add = (routes) => { for (const [k, r] of Object.entries(routes || {})) if (r.board_at?.[mode] != null) keys.set(k, true); };
+  add(schedule.routes);
+  for (const p of schedule.periods || []) add(p.routes);
+  return [...keys.keys()].map((key) => ({ key }));
 }
 
 /** 两点距离（米），haversine */

@@ -95,3 +95,37 @@
 - `CONFIG.gocentroAppUrl` 默认值改为 `shortcuts://run-shortcut?name=GoCentro`，按钮直接用它。
 - 删除 `app/setup.html`、按钮下方的设置提示、页脚的「实时追踪设置」链接、localStorage 覆盖逻辑和 `.setup` 样式。
 - service worker 缓存版本升到 v3。
+
+---
+
+# 2026-12-17 第四轮：寒假时刻表调查
+
+## 14. 来源
+- 用户指定页面：parking.syr.edu/transportation/shuttle-information/campus-shuttle-schedules/（内置浏览器读取）。
+- 经用户同意，下载 8 个寒假 PDF 到 `data/winter_2026/`（均来自 parking.syr.edu，HTTP 200，application/pdf）：Centro #44、Blue、Orange、Comstock/Colvin、South Campus 工作日/周末、Warehouse、Euclid。
+
+## 15. 发现
+- 寒假时刻表从 12/16 开始；12/24–1/3 全部停运（页面写 1/1，PDF 写 1/3，周末差异不影响）；1/9 恢复正常。
+- Warehouse Shuttle 寒假只在工作日白天跑：College Place 7:50a–7:50p、Depart Warehouse 8:10a–8:10p，每 40 分钟一班。第 2 站改为 Forestry / Irving Ave；回程 BBB 按需停靠。
+- 寒假列表里没有 343 / 443，推测停运，待用户确认。
+- 总结写在 `data/winter_2026/SUMMARY.md`，**网页尚未修改**，等用户确认。
+
+---
+
+# 2026-12-17 第五轮：寒假时刻表接进网页
+
+## 16. 数据（`app/schedule.json`，版本 `2026-12-17-winter`）
+- 新增 `periods`：`winter_2026_27`（2026-12-16 ~ 2027-01-08），期间**完全替换**顶层 routes；只含 `warehouse_loop`（寒假版：工作日 19 班，7:50a 起每 40 分钟，第 2 站 Forestry / Irving Ave，BBB 按需 = null）。用 Python 按 PDF 的站间分钟数生成，首末班与 PDF 核对一致。
+- 新增 `closures`：2026-12-24 ~ 2027-01-03 全部停运。
+- 343 / 443 不在寒假 period 里 → 寒假不显示（按推测停运处理，提示里写明“以 GoCentroBus 为准”）。
+- `data/schedule.json` **未修改**（保持原始学期数据）；`app/schedule.json` 是网页实际使用的版本。
+
+## 17. 代码
+- `logic.js` 新增按日期的函数：`serviceForDate`、`routesForModeOn`、`nextDeparturesOn`、`firstDepartureAfterToday`（往后找最多 45 天，可跨过停运期）、`activeTripsOn`、`nextTripStartOn`、`nextServiceDay`、`addDays`、`weekdayOf`。昨天、今天、明天各自按自己的日期选时刻表（例如寒假第一天凌晨仍显示前一晚学期 Loop 的跨夜车）。原来按线路的函数保留。
+- `app.js` 改用按日期的函数；顶部加提示条（寒假：蓝色；停运：红色，含 Safety Escort 说明）；停运日显示“今天没有车。1/4（周一）恢复，首班 7:50”。
+- 调试参数改为 `?demo=YYYY-MM-DD,HH:MM`。
+- 标题不再被挤成两行；service worker 缓存版本升到 v4。
+
+## 18. 测试
+- 新增 12 条（19–30）：寒假工作日、位置插值、寒假周末→周一、跨过停运期、停运日恢复时间、1/9 恢复学期、寒假首日凌晨、寒假最后一天晚上等。**34/34 通过**。
+- 在 iPhone 尺寸下目视检查了 12/18 08:03、12/19 周六、12/26 停运三种情况。
