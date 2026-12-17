@@ -1,7 +1,7 @@
 // Service worker：页面文件缓存优先（离线可用）；schedule.json 网络优先（更新立即生效）。
-const CACHE = 'bus-countdown-v2';
+const CACHE = 'bus-countdown-v3';
 const SHELL = [
-  './', 'index.html', 'setup.html','style.css', 'app.js', 'logic.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'app.js', 'logic.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'schedule.json',
 ];

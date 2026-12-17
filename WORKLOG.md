@@ -82,3 +82,16 @@
 - 按用户要求**删除了「网页版」按钮**（及 `centroWebTrackerUrl` 配置）。
 - service worker 缓存版本升到 v2，加入 setup.html。
 - 本地验证：选择快捷指令后，主页按钮 href 变为 `shortcuts://run-shortcut?name=GoCentro`，提示消失。
+
+---
+
+# 2026-12-17 第三轮：确定用快捷指令
+
+## 12. 用户实测结果
+- 5 个候选 scheme **全部无法打开** GoCentroBus。
+- **快捷指令方法可用**（用户已在 iPhone 上建好名为 `GoCentro` 的快捷指令）。
+
+## 13. 改动
+- `CONFIG.gocentroAppUrl` 默认值改为 `shortcuts://run-shortcut?name=GoCentro`，按钮直接用它。
+- 删除 `app/setup.html`、按钮下方的设置提示、页脚的「实时追踪设置」链接、localStorage 覆盖逻辑和 `.setup` 样式。
+- service worker 缓存版本升到 v3。
