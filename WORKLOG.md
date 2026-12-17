@@ -1,0 +1,64 @@
+# 工作日志（WORKLOG）
+
+日期：2026-12-17（夜间无人值守运行）。按时间顺序记录每一步：做了什么、为什么、结果。
+
+## 1. 环境检查
+- `gh auth status`：已登录 GitHub 账号 `dodozhong`，scopes 含 `repo`、`workflow`。
+- `node`：**未安装**。`git` 2.56、Python 3.14（无 Pillow）、Microsoft Edge 可用。
+- 决定：测试同时支持 Node 和浏览器；本地用内置浏览器跑 `tests/test.html`，另外在 GitHub Actions 里用 Node 再跑一遍。
+
+## 2. 读取数据
+- 读了 `data/schedule.json`（4 条线路：`343`、`443_to_warehouse`、`443_to_college`、`warehouse_loop`）和 `data/timetable_check.md`。
+- 注意到：`443_to_college` 平日数据里 13:05（443X）排在 13:10 前面，但 12:58 La Casita 那班排在它之后 → 代码里**统一按上车站时间排序**，不依赖 JSON 顺序。
+- 没有修改 `data/` 和 `loop_schedule/` 里的任何文件。
+
+## 3. 核实外部信息
+- Centro 网页版 Bus Tracker：用子代理查 centro.org，transit-tools 页面的 Bus Tracker 链接指向 **`https://www.centro.org/bus-tracker`**（返回 200；实时地图由 JS 渲染，未能在抓取中看到实时数据）。
+- 坐标：用 OpenStreetMap Nominatim 查询：
+  - The Warehouse（350 W Fayette St）→ `43.0491, -76.1580`（原值 43.0487, -76.1573，相差约 60 m）。
+  - College Place（街道）→ `43.0378, -76.1315`（原值 43.0379, -76.1338，相差约 190 m）。
+  - 采用 OSM 值。两点相距约 2.4 km，对“离哪个近”的判断不敏感。
+
+## 4. 编写代码（`app/`）
+- `logic.js`：纯函数模块，不碰 DOM、不读当前时间。关键设计：
+  - `parseTime`：`HH:MM` → 分钟；**凌晨 00:00–03:59 统一 +24h**。对所有线路通用（其他线路本来就没有凌晨时刻），所以代码里不写死线路名。
+  - 时间轴：以“今天 0 点”为原点。同时展开**昨天**（偏移 −1440，用于凌晨仍在跑的跨夜车）和**今天**的班次，统一比较。例如周六 01:00 = 60 分钟，周五晚的 01:10 班 = −1440 + 1510 = 70 → 是下一班。
+  - `dayTypeFor`：根据 JSON 里实际存在的 key 选时刻表（有 `everyday` 就用它；周六优先 `saturday`，没有就用 `weekend`；周日同理）→ 343 用 weekday/saturday/sunday，443 用 weekday/weekend，Loop 用 everyday，**全部由数据决定**。
+  - `tripRunsOn`：通用解析 `"<星期>_only"`（如 `monday_only`）。
+  - `nextDepartures`：上车站时刻为 null 的班次不列入；今天没车时往后找 1–7 天的首班（“明天首班 / 周X首班”）。
+  - `activeTrips`：首站 ≤ 现在 ≤ 末站的班次，按相邻两个有时刻的站线性插值，生成“刚从 X 发车，下一站 Y（7:58）”或“在 X 和 Y 之间，约 N 分钟到 Y”。
+  - `nyParts`：用 `Intl.DateTimeFormat(timeZone: 'America/New_York')` 取纽约时间，不依赖手机时区。
+- `app.js`：定位 / 模式 / 渲染。
+  - 每种模式显示哪些线路：**直接读每条线路的 `board_at[mode]`**，正好等于任务表格（学校：343、443→Warehouse、Loop；家：443→College、Loop）。
+  - 手动选择存 localStorage（读写包在 try/catch），优先于定位；提供“恢复自动定位”链接。定位失败 → 用上次选择 → 默认学校。
+  - “实时追踪”按钮：班次 `route` 字段是数字（343/443/443X）才显示；Loop 的 route 是 `Loop`，不显示。
+  - 每 15 秒刷新；切回前台时立即刷新。
+  - 加了调试参数 `?demo=星期,HH:MM`（0=周日），例如 `?demo=3,07:53`，页面会标“【演示】”。
+- `index.html` / `style.css`：手机优先、大字倒计时（第一班 44px）、深色模式、中文界面、站名保留英文。
+- PWA：`manifest.webmanifest`、`apple-mobile-web-app-capable` 等 meta、`sw.js`。
+  - 决定：service worker 对**所有**同源请求都用“网络优先、失败用缓存”（不只是 schedule.json）。原因：保证你更新代码或时刻表后马上生效，同时离线仍能打开。
+
+## 5. 巴士图标
+- 画了 `app/icons/icon.svg`：满版橙色背景 + 正面黄色巴士（黑色挡风玻璃、车灯、车轮），小尺寸也醒目。
+- 没有 Pillow / ImageMagick，改用 **Edge 无头模式截图**把 SVG 渲染成 PNG：`apple-touch-icon.png`（180）、`icon-192.png`、`icon-512.png`，已检查尺寸正确并目视确认。
+
+## 6. 测试
+- `tests/logic.test.mjs`（Node / 浏览器通用）+ `tests/test.html`。
+- 本地：`python -m http.server 8765`，内置浏览器打开 `/tests/test.html` → **22/22 通过**（首次运行即全部通过）。
+- 覆盖任务要求的 6 个用例（拆成 10 条断言），外加：今天无车→明天首班、Loop 03:30、周日→周一首班、443X 标记、跨夜运行中位置、时区与夏令时换算、定位判断、倒计时文字等。
+- 在 iPhone 尺寸（375×812）下目视检查了页面：周三 7:53 家模式进度条、周五 23:58 Loop 跨夜进度条；微调了进度条边距，避免公交车图标压住文字。
+
+## 7. 部署
+- `git init -b main`，`.gitignore` 排除 PDF（`loop_schedule/`）、`.claude/`、系统文件。
+- 本仓库 git 身份：`dodozhong` + GitHub noreply 邮箱（只设在本仓库，不改全局）。
+- `gh repo create bus-countdown --public` → https://github.com/dodozhong/bus-countdown
+- `gh api -X POST repos/dodozhong/bus-countdown/pages -f build_type=workflow` 开启 Pages（Actions 模式）。
+- 第 1 次部署**失败**：产物已上传，但 `deploy-pages` 在 0.5 秒后取不到产物（GitHub 端竞态）。修复：按官方模板把 workflow 拆成 `build` / `deploy` 两个 job。第 2 次**成功**。
+- CI 中 Node 22 运行 `node tests/logic.test.mjs` → 22/22 通过（测试不过就不部署）。
+- `curl` 验证：`/`、`/schedule.json`、`/icons/apple-touch-icon.png`、`/manifest.webmanifest`、`/logic.js` 均返回 **200**，schedule.json 内容正确。
+
+## 8. 发现的问题
+- Service worker 在 localhost 注册成功并接管页面；但在内置浏览器打开线上网址时注册报 “unknown error when fetching the script”（sw.js 本身 200、MIME 正确）。判断是内置浏览器对外部网站的限制，**需在 iPhone Safari 上确认**。不影响主功能，只影响离线打开。
+
+## 9. 收尾
+- 写 `REPORT.md`、`HANDOFF.md`，提交并推送。
