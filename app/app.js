@@ -14,8 +14,9 @@ const CONFIG = {
   refreshMs: 15000,
   // 哪些线路属于 Centro（显示“实时追踪”按钮）：班次 route 字段为纯数字（可带 X）
   centroRoutePattern: /^\d+X?$/i,
+  // 默认链接（App Store）；用户可在 setup.html 里换成能直接打开 App 的链接（存 localStorage）
   gocentroAppUrl: 'https://apps.apple.com/us/app/gocentrobus/id1172871081',
-  centroWebTrackerUrl: 'https://www.centro.org/bus-tracker',
+  gocentroLinkKey: 'busCountdown.gocentroLink',
 };
 
 const MODE_ZH = { school: '学校', home: '家' };
@@ -183,11 +184,13 @@ function renderNext(day, now) {
         empty = '<p class="none">近一周没有班次</p>';
       }
     }
+    const appLink = store.get(CONFIG.gocentroLinkKey) || CONFIG.gocentroAppUrl;
+    const isStore = appLink === CONFIG.gocentroAppUrl;
     const rt = isCentro(route)
       ? `<div class="rt">
-          <a class="btn" href="${CONFIG.gocentroAppUrl}" target="_blank" rel="noopener">实时追踪 · GoCentroBus</a>
-          <a class="btn ghost" href="${CONFIG.centroWebTrackerUrl}" target="_blank" rel="noopener">网页版</a>
-        </div>`
+          <a class="btn" href="${esc(appLink)}" ${isStore ? 'target="_blank" rel="noopener"' : ''}>实时追踪 · GoCentroBus</a>
+        </div>
+        ${isStore ? '<a class="setup" href="setup.html">跳到 App Store 而不是直接打开 App？点这里设置</a>' : ''}`
       : '';
     return `<article class="card next">
         <header><h3>${shortLabel(route)}</h3><p class="board">在 <b>${esc(route.stops[boardIdx])}</b> 上车</p></header>

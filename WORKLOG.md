@@ -62,3 +62,23 @@
 
 ## 9. 收尾
 - 写 `REPORT.md`、`HANDOFF.md`，提交并推送。
+
+---
+
+# 2026-12-17 第二轮：用户反馈「实时追踪」跳到 App Store
+
+## 10. 调查 GoCentroBus 能否直接打开
+- iTunes Lookup API：bundle id `com.alesig.centro`，开发商 Alesig，最新版本 1.20（2024-09）。
+- `centro.org/.well-known/apple-app-site-association` → 404，**没有通用链接（universal link）**。
+- 网上搜索：**没有公开的 URL scheme**。无法在不下载安装包的情况下确认（下载第三方安装包不安全，未做）。
+
+## 11. 方案
+- 新增 `app/setup.html`「实时追踪设置」页：
+  - 方法一：5 个候选 scheme（`gocentrobus://`、`com.alesig.centro://`、`centro://`、`gocentro://`、`alesigcentro://`），每个都有「试一试」「用这个」。**均未验证**。
+  - 方法二：iOS 快捷指令 `shortcuts://run-shortcut?name=GoCentro`（用户建一个「打开 App → GoCentroBus」的快捷指令），保证能直接打开 App。
+  - 自定义链接 / 恢复默认。
+  - 选择存在 localStorage `busCountdown.gocentroLink`。注意：主屏幕 App 与 Safari 存储分开，要在主屏幕 App 里设置。
+- 主页按钮读取该设置；未设置时仍是 App Store，并在下方显示「点这里设置」的提示。
+- 按用户要求**删除了「网页版」按钮**（及 `centroWebTrackerUrl` 配置）。
+- service worker 缓存版本升到 v2，加入 setup.html。
+- 本地验证：选择快捷指令后，主页按钮 href 变为 `shortcuts://run-shortcut?name=GoCentro`，提示消失。

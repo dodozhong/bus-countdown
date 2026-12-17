@@ -20,6 +20,11 @@ SU 校车倒计时 PWA（343 / 443 / Warehouse Loop），纯静态网页，已�
 2. Service worker 在内置浏览器访问线上网址时注册失败（本地正常）。待用户在 iPhone 上验证离线；如果 iPhone 上也失败，检查 `sw.js` 作用域与 GitHub Pages 响应头。
 3. 坐标来自 OSM，College Place 用的是街道中心点，非站牌精确位置（对判断影响很小）。
 
+## 实时追踪按钮（第二轮）
+- 用户要求点按钮**直接打开 GoCentroBus App**，不要经过 App Store；**不要网页版按钮**（已删）。
+- GoCentroBus（bundle `com.alesig.centro`）无公开 URL scheme、无 universal link。已做 `app/setup.html` 让用户在 iPhone 上试候选 scheme 或用快捷指令 `shortcuts://run-shortcut?name=GoCentro`。
+- **待用户反馈哪个可用**：若某个 scheme 可用，把它写成 `app/app.js` 里 `CONFIG.gocentroAppUrl` 的默认值，并去掉设置提示。
+
 ## 下一步计划（用户提过的后续优化）
 1. **假期 / 停运日期**：在 `schedule.json` 加字段（例如 `"service_exceptions": [{"date": "2026-12-25", "routes": ["343"], "type": "no_service"}]` 或指定改用某种时刻表），`logic.js` 的 `tripsForDay` 按纽约日期查询；需要把 `nyParts().ymd` 传入逻辑函数，并补测试。
 2. 图标可按用户反馈再调整（更醒目的配色 / 加文字）。
