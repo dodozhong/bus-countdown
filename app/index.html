@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>下一班校车</title>
+  <meta name="description" content="SU 校车倒计时：343 / 443 / Warehouse Loop">
+  <meta name="theme-color" content="#ffb400">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="校车">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="titlebar">
+      <h1>🚌 下一班校车</h1>
+      <span id="nowline" class="muted"></span>
+    </div>
+    <div class="seg" role="group" aria-label="选择所在位置">
+      <button type="button" data-mode="school" aria-pressed="true">学校</button>
+      <button type="button" data-mode="home" aria-pressed="false">家</button>
+    </div>
+    <p id="status" class="status muted"></p>
+  </header>
+
+  <main>
+    <p id="error" class="error" hidden></p>
+    <h2 id="modeTitle" class="modeTitle"></h2>
+
+    <section aria-labelledby="whereH">
+      <h2 id="whereH" class="sec">车现在大概在哪</h2>
+      <p class="disclaimer">按时刻表推算，实际以实时追踪为准</p>
+      <div id="where"></div>
+    </section>
+
+    <section aria-labelledby="nextH">
+      <h2 id="nextH" class="sec">接下来几班</h2>
+      <div id="next"></div>
+    </section>
+  </main>
+
+  <footer class="foot muted">
+    <span id="version"></span> · 只区分周中/周末，不含学期与假期调整
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

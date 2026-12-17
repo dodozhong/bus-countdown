@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>logic.js 测试</title>
+  <style>
+    body { font: 14px/1.5 ui-monospace, Consolas, monospace; margin: 16px; }
+    .PASS { color: #137a3f; } .FAIL { color: #c0261b; font-weight: bold; }
+    #summary { font-size: 18px; font-weight: bold; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>logic.js 测试</h1>
+  <p>需要通过本地 HTTP 服务器打开（例如在项目根目录运行 <code>python -m http.server</code>，再访问 /tests/test.html）。</p>
+  <pre id="out"></pre>
+  <div id="summary">运行中…</div>
+  <script type="module">
+    import { runTests } from './logic.test.mjs';
+    const out = document.getElementById('out');
+    const lines = [];
+    const { pass, total } = await runTests((s) => lines.push(s));
+    out.innerHTML = lines.map((l) => {
+      const cls = l.startsWith('PASS') ? 'PASS' : l.startsWith('FAIL') ? 'FAIL' : '';
+      return `<span class="${cls}">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`;
+    }).join('\n');
+    const s = document.getElementById('summary');
+    s.textContent = `${pass}/${total} 通过`;
+    s.className = pass === total ? 'PASS' : 'FAIL';
+    document.title = `${pass === total ? 'ALL PASS' : 'FAIL'} ${pass}/${total}`;
+    window.__TEST_RESULT__ = { pass, total };
+  </script>
+</body>
+</html>

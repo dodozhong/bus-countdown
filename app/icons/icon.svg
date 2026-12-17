@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6a1a"/>
+      <stop offset="1" stop-color="#d43a00"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd23a"/>
+      <stop offset="1" stop-color="#ffb000"/>
+    </linearGradient>
+  </defs>
+  <!-- 背景：满版橙色（iOS 自动裁圆角） -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- 地面阴影 -->
+  <ellipse cx="256" cy="438" rx="170" ry="18" fill="#000" opacity=".22"/>
+  <!-- 后视镜 -->
+  <rect x="78" y="168" width="22" height="70" rx="8" fill="#1d1d1f"/>
+  <rect x="412" y="168" width="22" height="70" rx="8" fill="#1d1d1f"/>
+  <!-- 车轮 -->
+  <rect x="122" y="380" width="62" height="56" rx="14" fill="#1d1d1f"/>
+  <rect x="328" y="380" width="62" height="56" rx="14" fill="#1d1d1f"/>
+  <!-- 车身 -->
+  <rect x="98" y="78" width="316" height="322" rx="46" fill="url(#body)" stroke="#1d1d1f" stroke-width="10"/>
+  <!-- 车顶灯牌 -->
+  <rect x="176" y="96" width="160" height="34" rx="10" fill="#1d1d1f"/>
+  <circle cx="196" cy="113" r="7" fill="#ff3b30"/>
+  <circle cx="316" cy="113" r="7" fill="#ff3b30"/>
+  <!-- 挡风玻璃 -->
+  <rect x="128" y="146" width="256" height="128" rx="20" fill="#1d1d1f"/>
+  <path d="M146 166 h86 l-60 90 h-26 z" fill="#ffffff" opacity=".18"/>
+  <!-- 车头分隔条 -->
+  <rect x="122" y="292" width="268" height="12" rx="6" fill="#1d1d1f" opacity=".85"/>
+  <!-- 车灯 -->
+  <circle cx="160" cy="342" r="24" fill="#fff8d6" stroke="#1d1d1f" stroke-width="8"/>
+  <circle cx="352" cy="342" r="24" fill="#fff8d6" stroke="#1d1d1f" stroke-width="8"/>
+  <!-- 格栅 -->
+  <rect x="214" y="324" width="84" height="36" rx="8" fill="#1d1d1f"/>
+  <rect x="224" y="334" width="64" height="5" rx="2" fill="#ffb000"/>
+  <rect x="224" y="346" width="64" height="5" rx="2" fill="#ffb000"/>
+</svg>

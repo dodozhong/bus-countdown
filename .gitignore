@@ -1,0 +1,22 @@
+# 原始 PDF 不提交（仅供本地参考）
+loop_schedule/
+*.pdf
+
+# 本地工具配置
+.claude/
+
+# 系统 / 编辑器文件
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+~$*
+.vscode/
+.idea/
+__pycache__/
+node_modules/
+
+# 大文件
+*.zip
+*.mp4
+*.mov
